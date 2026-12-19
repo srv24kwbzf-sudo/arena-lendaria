@@ -21,6 +21,16 @@ const personagens = [
   Personagem('Tarek', 'Vento Verde', 'Dao de Jade, chapéu de palha', 'assets/tarek.jpg', Color(0xFF2E5A3A), Colors.greenAccent, 24),
 ];
 
+// Golpes compatíveis do guia KOF 2002 adaptados a cada lutador
+const golpesKof = {
+  'Kuro-Maru': ['Yami Barai', 'Oniyaki', 'Aoi Hana x3', 'Ya Otome'],
+  'Zahara': ['Diamond Breath', 'Crow Bite', 'Ray Spin', 'Diamond Edge'],
+  'Bran': ['Power Wave', 'Burn Knuckle', 'Rising Tackle', 'Power Geyser'],
+  'Soraia': ['San Ren Geki', 'Hishou Kyaku', 'Hi En Zan', 'Houou Kyaku'],
+  'Oakhaven': ['Upper Duel', 'Sledgehammer', 'Jet Counter', 'Final Impact'],
+  'Tarek': ["Ko'ou Ken", 'Hien Shippuu Kyaku', 'Haoh Shikou Ken', 'Ryuuko Ranbu'],
+};
+
 const cenarios = ['assets/stage1.jpg','assets/stage2.jpg','assets/stage3.jpg','assets/stage4.jpg','assets/stage5.jpg','assets/stage6.jpg'];
 const nomesCenarios = ['Subsolo de Ferro','Beco Neon','Mercado Coberto','Porto do Rio','Pátio de Contêineres','Beco do Viaduto'];
 
@@ -91,6 +101,7 @@ class Selecao extends StatelessWidget {
                     child: Column(children: [
                       Text(p.nome, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
                       Text(p.roupa, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11)),
+                      Text((golpesKof[p.nome] ?? []).join(' • '), textAlign: TextAlign.center, style: const TextStyle(fontSize: 10, color: Colors.amber)),
                       const SizedBox(height: 4),
                       FilledButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Luta(jogador: p))), child: Text('🥊 LUTAR com ${p.nome}')),
                     ]),
@@ -195,7 +206,7 @@ class _LutaState extends State<Luta> {
       if (especial) {
         energia -= 50; poderAtivo = true;
         hpI = max(0, hpI - widget.jogador.danoPoder - evolucao * 12);
-        msg = '${widget.jogador.poder.toUpperCase()}!!!';
+        msg = '${(golpesKof[widget.jogador.nome] ?? [widget.jogador.poder])[min(evolucao + 1, 3)].toUpperCase()}!!!';
         Timer(const Duration(milliseconds: 700), () { if (mounted) setState(() => poderAtivo = false); });
       } else if (dist > .45) {
         msg = 'Longe demais! Aproxime-se 👉';
@@ -214,7 +225,7 @@ class _LutaState extends State<Luta> {
     if (!aguardandoFinal) return;
     setState(() {
       aguardandoFinal = false; poderAtivo = true;
-      msg = '💥 ${widget.jogador.poder.toUpperCase()} FINAL!!! 🏆 VOCÊ VENCEU!';
+      msg = '💥 ${(golpesKof[widget.jogador.nome] ?? [widget.jogador.poder]).last.toUpperCase()} — FINALIZAÇÃO!!! 🏆 VOCÊ VENCEU!';
     });
     Timer(const Duration(seconds: 2), () { if (mounted) setState(() => poderAtivo = false); });
   }
@@ -285,11 +296,88 @@ class _LutaState extends State<Luta> {
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'Arena Lendária',
-        theme: ThemeData.dark(useMaterial3: true),
-        home: const Menu(),
-      );
+  Widget build(BuildContext context) {
+    final j = widget.jogador;
+    return Scaffold(
+      appBar: AppBar(title: Text('${j.nome} vs ${inimigo.nome} — ${nomesCenarios[cenario]}')),
+      body: KeyboardListener(
+        focusNode: foco,
+        autofocus: true,
+        onKeyEvent: tecla,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(children: [
+            barra(j.nome, hpJ, Colors.greenAccent),
+            const SizedBox(height: 6),
+            barra(inimigo.nome, hpI, Colors.redAccent),
+            const SizedBox(height: 6),
+            barra('Energia / Evolução $evolucao/2', energia, Colors.amber),
+            Text('⏱️ $tempo s  •  Round $round  •  Vitórias: você $vJ x $vI ${inimigo.nome}',
+                style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text(msg, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+            Expanded(
+              child: LayoutBuilder(builder: (_, c) => Stack(children: [
+                    Positioned.fill(child: Image.asset(cenarios[cenario], fit: BoxFit.cover)),
+                    Positioned(left: 0, right: 0, bottom: 26,
+                        child: Container(height: 4, color: Colors.amber.withOpacity(.5))),
+                    Positioned(left: xJ * c.maxWidth, bottom: 30,
+                        child: lutador(j, false, yJ, atacandoJ, agachado)),
+                    Positioned(left: xI * c.maxWidth - 90, bottom: 30,
+                        child: lutador(inimigo, true, yI, atacandoI, false)),
+                    if (poderAtivo)
+                      Positioned(left: xJ * c.maxWidth + 90, bottom: 150,
+                          child: Container(
+                            width: c.maxWidth * .45, height: 36,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(colors: [Colors.white, j.corPoder]),
+                              borderRadius: BorderRadius.circular(20),
+                              boxShadow: [BoxShadow(color: j.corPoder, blurRadius: 30)],
+                            ),
+                          )),
+                  ])),
+            ),
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              GestureDetector(
+                onPanUpdate: (d) => setState(() {
+                  xJ = (xJ + d.delta.dx / 700).clamp(.02, .55);
+                  if (d.delta.dy < -6 && yJ == 0) vyJ = 26;
+                  agachado = d.delta.dy > 6;
+                }),
+                onPanEnd: (_) => setState(() => agachado = false),
+                child: Container(
+                  width: 116, height: 116,
+                  decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white10,
+                      border: Border.all(color: Colors.amber, width: 2)),
+                  child: const Center(child: Text('🕹️', style: TextStyle(fontSize: 54))),
+                ),
+              ),
+              const Text('Joystick\narraste ← →\n↑ pular ↓ agachar',
+                  textAlign: TextAlign.center, style: TextStyle(color: Colors.white70, fontSize: 12)),
+              Column(children: [
+                FilledButton(onPressed: () => atacar(false), child: const Text('👊 Soco')),
+                const SizedBox(height: 6),
+                FilledButton(
+                    style: FilledButton.styleFrom(backgroundColor: j.corPoder),
+                    onPressed: () => atacar(true), child: Text('⚡ ${j.poder}')),
+              ]),
+            ]),
+            const SizedBox(height: 8),
+            Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 6, children: [
+              FilledButton(onPressed: () => setState(() => defendendo = !defendendo),
+                  child: Text(defendendo ? '🛡️ Defendendo' : '🛡️ Defender')),
+              FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: Colors.deepOrange),
+                  onPressed: evoluir, child: const Text('🔥 Evoluir')),
+              if (aguardandoFinal)
+                FilledButton(
+                    style: FilledButton.styleFrom(backgroundColor: Colors.red),
+                    onPressed: movimentoFinal, child: const Text('💥 FINALIZAR')),
+              if (fim && !aguardandoFinal)
+                FilledButton(onPressed: () => Navigator.pop(context), child: const Text('↩️ Jogar de novo')),
+            ]),
+          ]),
+        ),
+      ),
+    );
+  }
 }
-
