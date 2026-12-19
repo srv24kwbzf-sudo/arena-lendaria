@@ -20,3 +20,24 @@ jobs:
         with:
           name: arena-lendaria-ipa
           path: arena-lendaria-unsigned.ipa
+  web:
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter create --platforms=web --project-name arena_lendaria .
+      - run: flutter pub get
+      - run: flutter build web --release --base-href /arena-lendaria/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+      - id: deployment
+        uses: actions/deploy-pages@v4
