@@ -91,9 +91,8 @@ class Selecao extends StatelessWidget {
             return GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Luta(jogador: p))),
-              child: Card(
-                clipBehavior: Clip.antiAlias,
-                color: p.cor.withOpacity(.25),
+              child: Container(
+                decoration: BoxDecoration(color: Colors.black26, borderRadius: BorderRadius.circular(18)),
                 child: Column(children: [
                   Expanded(child: Image.asset(p.foto, fit: BoxFit.cover, width: double.infinity)),
                   Padding(
@@ -265,28 +264,19 @@ class _LutaState extends State<Luta> {
           Text(evolucao == 2 ? '🌟' : '🔥', style: const TextStyle(fontSize: 22)),
         Transform.rotate(
           angle: espelhado ? -inclinacao : inclinacao,
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(14),
-              boxShadow: [BoxShadow(
-                  color: flash > 0 ? Colors.white : p.corPoder.withOpacity(atacando ? .95 : .4),
-                  blurRadius: flash > 0 ? 42 : atacando ? 36 : 14)],
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(14),
-              child: Transform(
+          child: Transform(
                 alignment: Alignment.bottomCenter,
                 transform: Matrix4.identity()..scale(espelhado ? -1.0 : 1.0, escalaY),
                 child: ColorFiltered(
                   colorFilter: ColorFilter.mode(
                       flash > 0 ? Colors.white.withOpacity(.55) : Colors.transparent,
                       BlendMode.srcATop),
-                  child: Image.asset(p.foto, width: 118, height: 205, fit: BoxFit.cover),
+                  child: Image.asset(p.foto, width: 150, height: 240, fit: BoxFit.cover),
                 ),
               ),
-            ),
-          ),
         ),
+        Container(width: 90, height: 14,
+            decoration: BoxDecoration(color: Colors.black45, borderRadius: BorderRadius.circular(50))),
         if (golpe > 0)
           Text(golpe == 1 ? '⚔️💥' : golpe == 2 ? '🦵💨' : '⚡💥✨',
               style: const TextStyle(fontSize: 26)),
