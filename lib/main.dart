@@ -18,7 +18,11 @@ const personagens = [
   Personagem('Bran', 'Coração de Latão', 'Armadura de latão, espada grande', 'assets/bran.jpg', Color(0xFF7A5A2E), Colors.yellowAccent, 28),
   Personagem('Soraia', 'Neon Duplo', 'Máscara branca, duas lâminas neon', 'assets/soraia.jpg', Color(0xFF20313A), Colors.cyanAccent, 25),
   Personagem('Oakhaven', 'Corrente Viva', 'Gladiador, espada-chicote segmentada', 'assets/oakhaven.jpg', Color(0xFF6E4A2F), Colors.deepOrangeAccent, 27),
+  Personagem('Tarek', 'Vento Verde', 'Dao de Jade, chapéu de palha', 'assets/tarek.jpg', Color(0xFF2E5A3A), Colors.greenAccent, 24),
 ];
+
+const cenarios = ['assets/stage1.jpg','assets/stage2.jpg','assets/stage3.jpg','assets/stage4.jpg','assets/stage5.jpg','assets/stage6.jpg'];
+const nomesCenarios = ['Subsolo de Ferro','Beco Neon','Mercado Coberto','Porto do Rio','Pátio de Contêineres','Beco do Viaduto'];
 
 class LutaApp extends StatelessWidget {
   const LutaApp({super.key});
@@ -27,7 +31,38 @@ class LutaApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         title: 'Arena Lendária',
         theme: ThemeData.dark(useMaterial3: true),
-        home: const Selecao(),
+        home: const Menu(),
+      );
+}
+
+
+class Menu extends StatelessWidget {
+  const Menu({super.key});
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        body: Container(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                colors: [Color(0xFF1A1026), Color(0xFF3A1F14), Color(0xFF000000)]),
+          ),
+          child: Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Image.asset('assets/select.jpg', height: 190, fit: BoxFit.cover),
+            const Text('COPA DO FERRO E NEON', textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 52, fontWeight: FontWeight.w900, color: Colors.amber, height: 1.05)),
+            const SizedBox(height: 10),
+            const Text('Kuro-Maru • Zahara • Bran • Soraia • Oakhaven',
+                style: TextStyle(color: Colors.white70)),
+            const SizedBox(height: 36),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: Colors.red, padding: const EdgeInsets.symmetric(horizontal: 44, vertical: 18)),
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const Selecao())),
+              child: const Text('🥊 JOGAR', style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold)),
+            ),
+            const SizedBox(height: 14),
+            const Text('Rounds de 80 segundos • Vença 2 rounds • Finalize ele!',
+                style: TextStyle(color: Colors.white54)),
+          ])),
+        ),
       );
 }
 
@@ -77,8 +112,9 @@ class Luta extends StatefulWidget {
 
 class _LutaState extends State<Luta> {
   late Personagem inimigo;
+  late int cenario;
   int hpJ = 100, hpI = 100, energia = 0, evolucao = 0, combo = 0;
-  int round = 1, vJ = 0, vI = 0;
+  int round = 1, vJ = 0, vI = 0, tempo = 80;
   double xJ = .16, xI = .72, yJ = 0, yI = 0, vyJ = 0;
   bool poderAtivo = false, fim = false, aguardandoFinal = false;
   bool defendendo = false, agachado = false, atacandoJ = false, atacandoI = false;
@@ -93,9 +129,12 @@ class _LutaState extends State<Luta> {
     super.initState();
     final outros = personagens.where((p) => p != widget.jogador).toList();
     inimigo = outros[Random().nextInt(outros.length)];
+    cenario = Random().nextInt(cenarios.length);
     loop = Timer.periodic(const Duration(milliseconds: 33), (_) {
       if (!mounted || fim) return;
       tick++;
+      if (tick % 30 == 0 && tempo > 0) tempo--;
+      if (tempo == 0 && !fim) { hpI = hpJ > hpI ? 0 : hpI; hpJ = hpJ <= hpI ? 0 : hpJ; checarFim(); }
       setState(() {
         if (flashI > 0) flashI--; if (flashJ > 0) flashJ--;
         if (yJ > 0 || vyJ > 0) { yJ += vyJ; vyJ -= 6; if (yJ <= 0) { yJ = 0; vyJ = 0; } }
@@ -130,7 +169,7 @@ class _LutaState extends State<Luta> {
       if (vJ >= 2) { aguardandoFinal = true; msg = '⚔️ FINALIZE ELE!'; }
       else msg = '💀 Você perdeu a luta';
     } else {
-      round++; hpJ = 100; hpI = 100; energia = 0; combo = 0; xJ = .16; xI = .72;
+      round++; hpJ = 100; hpI = 100; energia = 0; combo = 0; tempo = 80; xJ = .16; xI = .72;
       msg = '🏁 Round $round — LUTE!';
     }
   }
@@ -238,7 +277,7 @@ class _LutaState extends State<Luta> {
           ),
         ),
         if (golpe > 0)
-          Text(golpe == 1 ? '👊' : golpe == 2 ? '🦵' : '⚡',
+          Text(golpe == 1 ? '⚔️💥' : golpe == 2 ? '🦵💨' : '⚡💥✨',
               style: const TextStyle(fontSize: 26)),
         Text(p.nome, style: const TextStyle(fontWeight: FontWeight.bold)),
       ]),
@@ -250,7 +289,7 @@ class _LutaState extends State<Luta> {
         debugShowCheckedModeBanner: false,
         title: 'Arena Lendária',
         theme: ThemeData.dark(useMaterial3: true),
-        home: const Selecao(),
+        home: const Menu(),
       );
 }
 
