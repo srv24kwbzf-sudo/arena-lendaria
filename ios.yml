@@ -1,0 +1,22 @@
+name: Build iOS IPA (sem assinatura)
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter create --platforms=ios --project-name arena_lendaria .
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign
+      - name: Empacotar IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -r arena-lendaria-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arena-lendaria-ipa
+          path: arena-lendaria-unsigned.ipa
