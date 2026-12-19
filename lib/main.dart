@@ -3,6 +3,40 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 void main() => runApp(const LutaApp());
+class Boneco2D extends StatelessWidget {
+  final Personagem p; final bool espelhado; final int evolucao;
+  const Boneco2D({super.key, required this.p, this.espelhado = false, this.evolucao = 0});
+  @override Widget build(BuildContext c) => Transform(alignment: Alignment.center,
+    transform: Matrix4.identity()..scale(espelhado ? -1.0 : 1.0, 1.0),
+    child: CustomPaint(size: const Size(110, 150), painter: _Boneco(p, evolucao)));
+}
+class _Boneco extends CustomPainter {
+  final Personagem p; final int ev; _Boneco(this.p, this.ev);
+  @override void paint(Canvas cv, Size s) {
+    final pele = Paint()..color = const Color(0xFFF2C09A);
+    final roupa = Paint()..color = p.cor;
+    final escuro = Paint()..color = Colors.black87;
+    if (ev > 0) cv.drawOval(const Rect.fromLTWH(5, 5, 100, 140),
+      Paint()..color = (ev == 2 ? Colors.amber : Colors.deepOrange).withOpacity(0.35));
+    cv.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(32, 95, 16, 45), const Radius.circular(7)), escuro);
+    cv.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(62, 95, 16, 45), const Radius.circular(7)), escuro);
+    cv.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(28, 48, 54, 55), const Radius.circular(14)), roupa);
+    cv.drawRect(const Rect.fromLTWH(28, 82, 54, 9), Paint()..color = Colors.white70);
+    cv.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(8, 55, 28, 14), const Radius.circular(7)), pele);
+    cv.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(74, 55, 28, 14), const Radius.circular(7)), pele);
+    cv.drawCircle(const Offset(10, 62), 10, pele);
+    cv.drawCircle(const Offset(100, 62), 10, pele);
+    cv.drawCircle(const Offset(55, 30), 22, pele);
+    final cabelo = Path()..moveTo(33, 26)..lineTo(38, 2)..lineTo(48, 18)..lineTo(55, 0)..lineTo(63, 18)..lineTo(72, 2)..lineTo(77, 26)..close();
+    cv.drawPath(cabelo, Paint()..color = ev == 2 ? Colors.amber : Colors.black);
+    cv.drawCircle(const Offset(47, 32), 3, escuro);
+    cv.drawCircle(const Offset(63, 32), 3, escuro);
+    cv.drawArc(const Rect.fromLTWH(46, 36, 18, 10), 0.2, 2.7, false,
+      Paint()..color = Colors.black..style = PaintingStyle.stroke..strokeWidth = 2);
+  }
+  @override bool shouldRepaint(covariant _Boneco o) => o.p != p || o.ev != ev;
+}
+
 
 class Personagem {
   final String nome, poder, roupa;
@@ -142,10 +176,7 @@ class _LutaState extends State<Luta> {
       );
 
   Widget lutador(Personagem p, bool espelhado) => Column(children: [
-        CircleAvatar(radius: 34, backgroundColor: p.cor,
-            child: Text(p.nome[0], style: const TextStyle(fontSize: 28, color: Colors.black))),
-        Container(width: 54, height: 92, margin: const EdgeInsets.only(top: 4),
-            decoration: BoxDecoration(color: p.cor, borderRadius: BorderRadius.circular(18))),
+        Boneco2D(p: p, espelhado: espelhado, evolucao: espelhado ? 0 : evolucao),
         Text(p.nome, style: const TextStyle(fontWeight: FontWeight.bold)),
         Text(p.roupa, style: const TextStyle(fontSize: 10), textAlign: TextAlign.center),
       ]);
