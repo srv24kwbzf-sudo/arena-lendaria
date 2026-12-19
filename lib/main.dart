@@ -13,12 +13,12 @@ class Personagem {
 }
 
 const personagens = [
-  Personagem('Kuro-Maru', 'Corte Ferrugem', 'Poncho amarelo rasgado, wakizashi serrilhada', 'assets/kuro.jpg', Color(0xFF8A6D2F), Colors.orangeAccent, 26),
-  Personagem('Zahara', 'Lâmina das Dunas', 'Duelista nômade, cimitarra', 'assets/zahara.jpg', Color(0xFFB08954), Colors.amberAccent, 24),
-  Personagem('Bran', 'Coração de Latão', 'Armadura de latão, espada grande', 'assets/bran.jpg', Color(0xFF7A5A2E), Colors.yellowAccent, 28),
-  Personagem('Soraia', 'Neon Duplo', 'Máscara branca, duas lâminas neon', 'assets/soraia.jpg', Color(0xFF20313A), Colors.cyanAccent, 25),
-  Personagem('Oakhaven', 'Corrente Viva', 'Gladiador, espada-chicote segmentada', 'assets/oakhaven.jpg', Color(0xFF6E4A2F), Colors.deepOrangeAccent, 27),
-  Personagem('Tarek', 'Vento Verde', 'Dao de Jade, chapéu de palha', 'assets/tarek.jpg', Color(0xFF2E5A3A), Colors.greenAccent, 24),
+  Personagem('Kuro-Maru', 'Corte Ferrugem', 'Poncho amarelo rasgado, wakizashi serrilhada', 'assets/kuro.png', Color(0xFF8A6D2F), Colors.orangeAccent, 26),
+  Personagem('Zahara', 'Lâmina das Dunas', 'Duelista nômade, cimitarra', 'assets/zahara.png', Color(0xFFB08954), Colors.amberAccent, 24),
+  Personagem('Bran', 'Coração de Latão', 'Armadura de latão, espada grande', 'assets/bran.png', Color(0xFF7A5A2E), Colors.yellowAccent, 28),
+  Personagem('Soraia', 'Neon Duplo', 'Máscara branca, duas lâminas neon', 'assets/soraia.png', Color(0xFF20313A), Colors.cyanAccent, 25),
+  Personagem('Oakhaven', 'Corrente Viva', 'Gladiador, espada-chicote segmentada', 'assets/oakhaven.png', Color(0xFF6E4A2F), Colors.deepOrangeAccent, 27),
+  Personagem('Tarek', 'Vento Verde', 'Dao de Jade, chapéu de palha', 'assets/tarek.png', Color(0xFF2E5A3A), Colors.greenAccent, 24),
 ];
 
 // Golpes compatíveis do guia KOF 2002 adaptados a cada lutador
@@ -271,7 +271,7 @@ class _LutaState extends State<Luta> {
                   colorFilter: ColorFilter.mode(
                       flash > 0 ? Colors.white.withOpacity(.55) : Colors.transparent,
                       BlendMode.srcATop),
-                  child: Image.asset(p.foto, width: 150, height: 240, fit: BoxFit.cover),
+                  child: Image.asset(p.foto, width: 170, height: 260, fit: BoxFit.contain),
                 ),
               ),
         ),
