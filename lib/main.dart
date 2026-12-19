@@ -43,7 +43,8 @@ class Selecao extends StatelessWidget {
           itemCount: personagens.length,
           itemBuilder: (_, i) {
             final p = personagens[i];
-            return InkWell(
+            return GestureDetector(
+              behavior: HitTestBehavior.opaque,
               onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Luta(jogador: p))),
               child: Card(
                 clipBehavior: Clip.antiAlias,
@@ -56,7 +57,7 @@ class Selecao extends StatelessWidget {
                       Text(p.nome, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
                       Text(p.roupa, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11)),
                       const SizedBox(height: 4),
-                      Chip(label: Text('⚡ ${p.poder}'), backgroundColor: p.corPoder.withOpacity(.35)),
+                      FilledButton(onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Luta(jogador: p))), child: Text('🥊 LUTAR com ${p.nome}')),
                     ]),
                   ),
                 ]),
