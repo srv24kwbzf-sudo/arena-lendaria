@@ -123,11 +123,11 @@ class Luta extends StatefulWidget {
 class _LutaState extends State<Luta> {
   late Personagem inimigo;
   late int cenario;
-  int hpJ = 100, hpI = 100, energia = 0, evolucao = 0, combo = 0;
+  int hpJ = 100, hpI = 100, energia = 0, energiaI = 0, evolucao = 0, combo = 0, hitstop = 0, pausa = 0;
   int round = 1, vJ = 0, vI = 0, tempo = 80;
   double xJ = .16, xI = .72, yJ = 0, yI = 0, vyJ = 0;
   bool poderAtivo = false, fim = false, aguardandoFinal = false;
-  bool defendendo = false, agachado = false, atacandoJ = false, atacandoI = false;
+  bool defendendo = false, agachado = false, atacandoJ = false, atacandoI = false, defendendoI = false;
   int golpeJ = 0, golpeI = 0, flashI = 0, flashJ = 0; // 0 parado 1 soco 2 chute 3 especial
   String msg = 'Round 1 — LUTE!';
   Timer? loop;
@@ -141,7 +141,10 @@ class _LutaState extends State<Luta> {
     inimigo = outros[Random().nextInt(outros.length)];
     cenario = Random().nextInt(cenarios.length);
     loop = Timer.periodic(const Duration(milliseconds: 33), (_) {
-      if (!mounted || fim) return;
+      if (!mounted) return;
+      if (hitstop > 0) { hitstop--; return; }
+      if (pausa > 0) { pausa--; if (pausa == 0 && !fim) setState(() => msg = '🏁 Round $round — LUTE!'); return; }
+      if (fim) return;
       tick++;
       if (tick % 30 == 0 && tempo > 0) tempo--;
       if (tempo == 0 && !fim) { hpI = hpJ > hpI ? 0 : hpI; hpJ = hpJ <= hpI ? 0 : hpJ; checarFim(); }
@@ -149,17 +152,26 @@ class _LutaState extends State<Luta> {
         if (flashI > 0) flashI--; if (flashJ > 0) flashJ--;
         if (yJ > 0 || vyJ > 0) { yJ += vyJ; vyJ -= 6; if (yJ <= 0) { yJ = 0; vyJ = 0; } }
         final dist = (xI - xJ).abs();
-        if (tick % 18 == 0) {
-          final r = Random().nextInt(10);
-          if (dist > .34) xI = (xI - .05).clamp(.45, .88);
-          else if (r < 2) xI = (xI + .05).clamp(.45, .88);
-          if (r == 8 && yI == 0) yI = 70;
-          if (r < 5 && dist < .42) {
-            atacandoI = true; golpeI = 1 + Random().nextInt(2); flashJ = 6;
+        if (tick % 16 == 0) {
+          final r = Random().nextInt(12);
+          defendendoI = r == 9 && dist < .45;
+          if (dist > .34) xI = (xI - .055).clamp(.40, .88);
+          else if (r < 2) xI = (xI + .05).clamp(.40, .88);
+          if (r == 10 && yI == 0) yI = 80;
+          if (energiaI >= 50 && dist < .6) {
+            energiaI -= 50; atacandoI = true; golpeI = 3; flashJ = 7; hitstop = 4;
+            hpJ = max(0, hpJ - (defendendo ? 3 : inimigo.danoPoder));
+            xJ = (xJ - .07).clamp(.02, .55);
+            msg = '${(golpesKof[inimigo.nome] ?? [inimigo.poder])[1].toUpperCase()}!!!';
+            Timer(const Duration(milliseconds: 320), () { if (mounted) setState(() { atacandoI = false; golpeI = 0; }); });
+            checarFim();
+          } else if (r < 6 && dist < .45) {
+            atacandoI = true; golpeI = 1 + Random().nextInt(2); flashJ = 6; hitstop = 3;
             Timer(const Duration(milliseconds: 280), () { if (mounted) setState(() { atacandoI = false; golpeI = 0; }); });
             hpJ = max(0, hpJ - (defendendo ? 1 : (4 + Random().nextInt(7))));
+            if (!defendendo) xJ = (xJ - .035).clamp(.02, .55);
             msg = defendendo ? '🛡️ Defendeu!' : '${inimigo.nome} atacou!';
-            energia = min(100, energia + 10);
+            energia = min(100, energia + 10); energiaI = min(100, energiaI + 12);
             checarFim();
           }
         }
@@ -176,11 +188,12 @@ class _LutaState extends State<Luta> {
     if (hpI <= 0) vJ++; else vI++;
     if (vJ >= 2 || vI >= 2) {
       fim = true;
-      if (vJ >= 2) { aguardandoFinal = true; msg = '⚔️ FINALIZE ELE!'; }
+      if (vJ >= 2) { aguardandoFinal = true; msg = '💥 K.O.! ⚔️ FINALIZE ELE!'; }
       else msg = '💀 Você perdeu a luta';
     } else {
-      round++; hpJ = 100; hpI = 100; energia = 0; combo = 0; tempo = 80; xJ = .16; xI = .72;
-      msg = '🏁 Round $round — LUTE!';
+      msg = hpI <= 0 ? '💥 K.O.! Você venceu o round!' : '💥 K.O.! ${inimigo.nome} venceu o round!';
+      round++; hpJ = 100; hpI = 100; energia = 0; energiaI = 0; combo = 0; tempo = 80; xJ = .16; xI = .72;
+      pausa = 55;
     }
   }
 
@@ -199,21 +212,23 @@ class _LutaState extends State<Luta> {
     if (fim) return;
     if (especial && energia < 50) { setState(() => msg = 'Energia insuficiente!'); return; }
     setState(() {
-      atacandoJ = true; golpeJ = especial ? 3 : (combo % 2 == 0 ? 1 : 2); flashI = 6;
+      atacandoJ = true; golpeJ = especial ? 3 : (combo % 2 == 0 ? 1 : 2); flashI = 6; hitstop = especial ? 5 : 3;
       Timer(const Duration(milliseconds: 280), () { if (mounted) setState(() { atacandoJ = false; golpeJ = 0; }); });
       final dist = (xI - xJ).abs();
       if (especial) {
         energia -= 50; poderAtivo = true;
-        hpI = max(0, hpI - widget.jogador.danoPoder - evolucao * 12);
+        hpI = max(0, hpI - (defendendoI ? 4 : widget.jogador.danoPoder + evolucao * 12));
+        xI = (xI + .07).clamp(.40, .88);
         msg = '${(golpesKof[widget.jogador.nome] ?? [widget.jogador.poder])[min(evolucao + 1, 3)].toUpperCase()}!!!';
         Timer(const Duration(milliseconds: 700), () { if (mounted) setState(() => poderAtivo = false); });
       } else if (dist > .45) {
         msg = 'Longe demais! Aproxime-se 👉';
       } else {
-        hpI = max(0, hpI - (5 + Random().nextInt(8)) - (agachado ? 3 : 0));
-        energia = min(100, energia + 15);
+        hpI = max(0, hpI - (defendendoI ? 1 : (5 + Random().nextInt(8)) + (agachado ? 3 : 0)));
+        if (!defendendoI) xI = (xI + .035).clamp(.40, .88);
+        energia = min(100, energia + 15); energiaI = min(100, energiaI + 8);
         combo++;
-        msg = combo >= 3 ? 'COMBO x$combo!' : (agachado ? 'Rasteira!' : 'Golpe certeiro!');
+        msg = defendendoI ? '${inimigo.nome} defendeu!' : combo >= 3 ? 'COMBO x$combo!' : (agachado ? 'Rasteira!' : 'Golpe certeiro!');
         if (combo >= 3) hpI = max(0, hpI - 6);
       }
       checarFim();
@@ -302,6 +317,7 @@ class _LutaState extends State<Luta> {
             barra(inimigo.nome, hpI, Colors.redAccent),
             const SizedBox(height: 6),
             barra('Energia / Evolução $evolucao/2', energia, Colors.amber),
+            barra('Energia ${inimigo.nome}', energiaI, Colors.purpleAccent),
             Text('⏱️ $tempo s  •  Round $round  •  Vitórias: você $vJ x $vI ${inimigo.nome}',
                 style: const TextStyle(fontWeight: FontWeight.bold)),
             Text(msg, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
