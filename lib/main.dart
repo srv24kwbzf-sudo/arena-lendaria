@@ -73,7 +73,7 @@ class Luta extends StatefulWidget {
 
 class _LutaState extends State<Luta> {
   late Personagem inimigo;
-  int hpJ = 100, hpI = 100, energia = 0;
+  int hpJ = 100, hpI = 100, energia = 0, evolucao = 0, combo = 0;
   double xJ = .18, xI = .78;
   String msg = 'Lute!';
   bool poderAtivo = false, fim = false;
@@ -108,19 +108,25 @@ class _LutaState extends State<Luta> {
     }
   }
 
+  void evoluir() {
+    if (fim || energia < 100 || evolucao >= 2) { setState(() => msg = evolucao >= 2 ? 'Evolução máxima!' : 'Encha a barrinha para evoluir!'); return; }
+    setState(() { energia = 0; evolucao++; hpJ = min(100, hpJ + 25);
+      msg = evolucao == 1 ? '🔥 EVOLUIU! Forma Despertada!' : '🌟 EVOLUÇÃO FINAL! Poder máximo!'; });
+  }
+
   void atacar(bool especial) {
     if (fim) return;
     if (especial && energia < 50) { setState(() => msg = 'Energia insuficiente!'); return; }
     setState(() {
       if (especial) {
         energia -= 50; poderAtivo = true;
-        hpI = max(0, hpI - widget.jogador.danoPoder);
+        hpI = max(0, hpI - widget.jogador.danoPoder - evolucao * 12);
         msg = '${widget.jogador.poder.toUpperCase()}!!!';
         Timer(const Duration(milliseconds: 700), () { if (mounted) setState(() => poderAtivo = false); });
       } else {
         hpI = max(0, hpI - (5 + Random().nextInt(8)));
         energia = min(100, energia + 15);
-        msg = 'Soco certeiro!';
+        combo++; msg = combo >= 3 ? 'COMBO x$combo!' : 'Soco certeiro!'; if (combo >= 3) hpI = max(0, hpI - 6);
       }
       checarFim();
     });
@@ -156,7 +162,7 @@ class _LutaState extends State<Luta> {
           const SizedBox(height: 8),
           barra(inimigo.nome, hpI, Colors.redAccent),
           const SizedBox(height: 8),
-          barra('Energia', energia, Colors.amber),
+          barra('Energia / Evolução ${evolucao}/2', energia, Colors.amber),
           const SizedBox(height: 14),
           Text(msg, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
           Expanded(child: LayoutBuilder(builder: (_, c) => Stack(children: [
@@ -176,6 +182,7 @@ class _LutaState extends State<Luta> {
             IconButton.filled(onPressed: () => setState(() => xJ = (xJ + .06).clamp(.02, .4)),
                 icon: const Icon(Icons.arrow_forward)),
             FilledButton(onPressed: () => atacar(false), child: const Text('👊 Soco')),
+            FilledButton(style: FilledButton.styleFrom(backgroundColor: Colors.deepOrange), onPressed: evoluir, child: const Text('🔥 Evoluir')),
             FilledButton(
                 style: FilledButton.styleFrom(backgroundColor: j.corPoder),
                 onPressed: () => atacar(true), child: Text('⚡ ${j.poder}')),
