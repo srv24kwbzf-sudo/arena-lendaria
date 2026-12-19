@@ -1,57 +1,23 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 void main() => runApp(const LutaApp());
-class Boneco2D extends StatelessWidget {
-  final Personagem p; final bool espelhado; final int evolucao;
-  const Boneco2D({super.key, required this.p, this.espelhado = false, this.evolucao = 0});
-  @override Widget build(BuildContext c) => Transform(alignment: Alignment.center,
-    transform: Matrix4.identity()..scale(espelhado ? -1.0 : 1.0, 1.0),
-    child: CustomPaint(size: const Size(110, 150), painter: _Boneco(p, evolucao)));
-}
-class _Boneco extends CustomPainter {
-  final Personagem p; final int ev; _Boneco(this.p, this.ev);
-  @override void paint(Canvas cv, Size s) {
-    final pele = Paint()..color = const Color(0xFFF2C09A);
-    final roupa = Paint()..color = p.cor;
-    final escuro = Paint()..color = Colors.black87;
-    if (ev > 0) cv.drawOval(const Rect.fromLTWH(5, 5, 100, 140),
-      Paint()..color = (ev == 2 ? Colors.amber : Colors.deepOrange).withOpacity(0.35));
-    cv.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(32, 95, 16, 45), const Radius.circular(7)), escuro);
-    cv.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(62, 95, 16, 45), const Radius.circular(7)), escuro);
-    cv.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(28, 48, 54, 55), const Radius.circular(14)), roupa);
-    cv.drawRect(const Rect.fromLTWH(28, 82, 54, 9), Paint()..color = Colors.white70);
-    cv.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(8, 55, 28, 14), const Radius.circular(7)), pele);
-    cv.drawRRect(RRect.fromRectAndRadius(const Rect.fromLTWH(74, 55, 28, 14), const Radius.circular(7)), pele);
-    cv.drawCircle(const Offset(10, 62), 10, pele);
-    cv.drawCircle(const Offset(100, 62), 10, pele);
-    cv.drawCircle(const Offset(55, 30), 22, pele);
-    final cabelo = Path()..moveTo(33, 26)..lineTo(38, 2)..lineTo(48, 18)..lineTo(55, 0)..lineTo(63, 18)..lineTo(72, 2)..lineTo(77, 26)..close();
-    cv.drawPath(cabelo, Paint()..color = ev == 2 ? Colors.amber : Colors.black);
-    cv.drawCircle(const Offset(47, 32), 3, escuro);
-    cv.drawCircle(const Offset(63, 32), 3, escuro);
-    cv.drawArc(const Rect.fromLTWH(46, 36, 18, 10), 0.2, 2.7, false,
-      Paint()..color = Colors.black..style = PaintingStyle.stroke..strokeWidth = 2);
-  }
-  @override bool shouldRepaint(covariant _Boneco o) => o.p != p || o.ev != ev;
-}
-
 
 class Personagem {
-  final String nome, poder, roupa;
+  final String nome, poder, roupa, foto;
   final Color cor, corPoder;
   final int danoPoder;
-  const Personagem(this.nome, this.poder, this.roupa, this.cor, this.corPoder, this.danoPoder);
+  const Personagem(this.nome, this.poder, this.roupa, this.foto, this.cor, this.corPoder, this.danoPoder);
 }
 
 const personagens = [
-  Personagem('Kael', 'Kamehameha', 'Kimono laranja exótico', Colors.orange, Colors.lightBlueAccent, 28),
-  Personagem('Ryuuto', 'Hadouken', 'Gi branco rasgado', Colors.white, Colors.blueAccent, 22),
-  Personagem('Shion', 'Meteoro de Pégaso', 'Armadura prateada', Colors.blueGrey, Colors.cyanAccent, 24),
-  Personagem('Hiei', 'Leigan', 'Capa preta e bandana', Colors.black87, Colors.purpleAccent, 26),
-  Personagem('Sakura', 'Flor de Cerejeira', 'Vestido rosa neon', Colors.pinkAccent, Colors.pink, 20),
-  Personagem('Thorax', 'Trovão Celestial', 'Manto dourado', Colors.amber, Colors.yellowAccent, 25),
+  Personagem('Kuro-Maru', 'Corte Ferrugem', 'Poncho amarelo rasgado, wakizashi serrilhada', 'assets/kuro.jpg', Color(0xFF8A6D2F), Colors.orangeAccent, 26),
+  Personagem('Zahara', 'Lâmina das Dunas', 'Duelista nômade, cimitarra', 'assets/zahara.jpg', Color(0xFFB08954), Colors.amberAccent, 24),
+  Personagem('Bran', 'Coração de Latão', 'Armadura de latão, espada grande', 'assets/bran.jpg', Color(0xFF7A5A2E), Colors.yellowAccent, 28),
+  Personagem('Soraia', 'Neon Duplo', 'Máscara branca, duas lâminas neon', 'assets/soraia.jpg', Color(0xFF20313A), Colors.cyanAccent, 25),
+  Personagem('Oakhaven', 'Corrente Viva', 'Gladiador, espada-chicote segmentada', 'assets/oakhaven.jpg', Color(0xFF6E4A2F), Colors.deepOrangeAccent, 27),
 ];
 
 class LutaApp extends StatelessWidget {
@@ -71,25 +37,28 @@ class Selecao extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: const Text('ARENA LENDÁRIA — escolha seu lutador')),
         body: GridView.builder(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(12),
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2, childAspectRatio: .82, crossAxisSpacing: 12, mainAxisSpacing: 12),
+              crossAxisCount: 2, childAspectRatio: .72, crossAxisSpacing: 12, mainAxisSpacing: 12),
           itemCount: personagens.length,
           itemBuilder: (_, i) {
             final p = personagens[i];
             return InkWell(
-              onTap: () => Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => Luta(jogador: p))),
+              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => Luta(jogador: p))),
               child: Card(
-                color: p.cor.withOpacity(.22),
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                  CircleAvatar(radius: 42, backgroundColor: p.cor,
-                      child: Text(p.nome[0], style: const TextStyle(fontSize: 36, color: Colors.black))),
-                  const SizedBox(height: 10),
-                  Text(p.nome, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
-                  Text(p.roupa, textAlign: TextAlign.center),
-                  const SizedBox(height: 6),
-                  Chip(label: Text(p.poder), backgroundColor: p.corPoder.withOpacity(.35)),
+                clipBehavior: Clip.antiAlias,
+                color: p.cor.withOpacity(.25),
+                child: Column(children: [
+                  Expanded(child: Image.asset(p.foto, fit: BoxFit.cover, width: double.infinity)),
+                  Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Column(children: [
+                      Text(p.nome, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                      Text(p.roupa, textAlign: TextAlign.center, style: const TextStyle(fontSize: 11)),
+                      const SizedBox(height: 4),
+                      Chip(label: Text('⚡ ${p.poder}'), backgroundColor: p.corPoder.withOpacity(.35)),
+                    ]),
+                  ),
                 ]),
               ),
             );
@@ -107,138 +76,231 @@ class Luta extends StatefulWidget {
 
 class _LutaState extends State<Luta> {
   late Personagem inimigo;
-  int hpJ = 100, hpI = 100, energia = 0, evolucao = 0, combo = 0, round = 1, vJ = 0, vI = 0;
-  bool aguardandoFinal = false, finalFeito = false;
-  double xJ = .18, xI = .78;
-  String msg = 'Lute!';
-  bool poderAtivo = false, fim = false;
-  Timer? ia;
+  int hpJ = 100, hpI = 100, energia = 0, evolucao = 0, combo = 0;
+  int round = 1, vJ = 0, vI = 0;
+  double xJ = .16, xI = .72, yJ = 0, yI = 0, vyJ = 0;
+  bool poderAtivo = false, fim = false, aguardandoFinal = false;
+  bool defendendo = false, agachado = false, atacandoJ = false, atacandoI = false;
+  String msg = 'Round 1 — LUTE!';
+  Timer? loop;
+  int tick = 0;
+  final foco = FocusNode();
 
   @override
   void initState() {
     super.initState();
     final outros = personagens.where((p) => p != widget.jogador).toList();
     inimigo = outros[Random().nextInt(outros.length)];
-    ia = Timer.periodic(const Duration(milliseconds: 1400), (_) {
-      if (fim || !mounted) return;
+    loop = Timer.periodic(const Duration(milliseconds: 33), (_) {
+      if (!mounted || fim) return;
+      tick++;
       setState(() {
-        xI = (xI + (Random().nextBool() ? -.05 : .03)).clamp(.45, .88);
-        if (Random().nextInt(10) < 6) {
-          hpJ = max(0, hpJ - (4 + Random().nextInt(7)));
-          msg = '${inimigo.nome} atacou!';
+        if (yJ > 0 || vyJ > 0) { yJ += vyJ; vyJ -= 6; if (yJ <= 0) { yJ = 0; vyJ = 0; } }
+        final dist = (xI - xJ).abs();
+        if (tick % 18 == 0) {
+          final r = Random().nextInt(10);
+          if (dist > .34) xI = (xI - .05).clamp(.45, .88);
+          else if (r < 2) xI = (xI + .05).clamp(.45, .88);
+          if (r == 8 && yI == 0) yI = 70;
+          if (r < 5 && dist < .42) {
+            atacandoI = true;
+            Timer(const Duration(milliseconds: 250), () { if (mounted) setState(() => atacandoI = false); });
+            hpJ = max(0, hpJ - (defendendo ? 1 : (4 + Random().nextInt(7))));
+            msg = defendendo ? '🛡️ Defendeu!' : '${inimigo.nome} atacou!';
+            energia = min(100, energia + 10);
+            checarFim();
+          }
         }
-        energia = min(100, energia + 12);
-        checarFim();
+        if (yI > 0) yI = max(0, yI - 7);
       });
     });
   }
 
   @override
-  void dispose() { ia?.cancel(); super.dispose(); }
+  void dispose() { loop?.cancel(); foco.dispose(); super.dispose(); }
 
   void checarFim() {
     if (hpJ > 0 && hpI > 0) return;
     if (hpI <= 0) vJ++; else vI++;
     if (vJ >= 2 || vI >= 2) {
       fim = true;
-      if (vJ >= 2) { aguardandoFinal = true; msg = '⚔️ FINALIZE ELE! Aperte o movimento final!'; }
+      if (vJ >= 2) { aguardandoFinal = true; msg = '⚔️ FINALIZE ELE!'; }
       else msg = '💀 Você perdeu a luta';
     } else {
-      round++; hpJ = 100; hpI = 100; energia = 0; combo = 0;
+      round++; hpJ = 100; hpI = 100; energia = 0; combo = 0; xJ = .16; xI = .72;
       msg = '🏁 Round $round — LUTE!';
     }
   }
 
-  void movimentoFinal() {
-    if (!aguardandoFinal) return;
-    setState(() { aguardandoFinal = false; finalFeito = true; poderAtivo = true;
-      msg = '💥 ${widget.jogador.poder.toUpperCase()} FINAL!!! 🏆 VOCÊ VENCEU!'; });
-    Timer(const Duration(seconds: 2), () { if (mounted) setState(() => poderAtivo = false); });
-  }
-
   void evoluir() {
-    if (fim || energia < 100 || evolucao >= 2) { setState(() => msg = evolucao >= 2 ? 'Evolução máxima!' : 'Encha a barrinha para evoluir!'); return; }
-    setState(() { energia = 0; evolucao++; hpJ = min(100, hpJ + 25);
-      msg = evolucao == 1 ? '🔥 EVOLUIU! Forma Despertada!' : '🌟 EVOLUÇÃO FINAL! Poder máximo!'; });
+    if (fim || energia < 100 || evolucao >= 2) {
+      setState(() => msg = evolucao >= 2 ? 'Evolução máxima!' : 'Encha a barrinha para evoluir!');
+      return;
+    }
+    setState(() {
+      energia = 0; evolucao++; hpJ = min(100, hpJ + 25);
+      msg = evolucao == 1 ? '🔥 EVOLUIU! Forma Despertada!' : '🌟 EVOLUÇÃO FINAL!';
+    });
   }
 
   void atacar(bool especial) {
     if (fim) return;
     if (especial && energia < 50) { setState(() => msg = 'Energia insuficiente!'); return; }
     setState(() {
+      atacandoJ = true;
+      Timer(const Duration(milliseconds: 250), () { if (mounted) setState(() => atacandoJ = false); });
+      final dist = (xI - xJ).abs();
       if (especial) {
         energia -= 50; poderAtivo = true;
         hpI = max(0, hpI - widget.jogador.danoPoder - evolucao * 12);
         msg = '${widget.jogador.poder.toUpperCase()}!!!';
         Timer(const Duration(milliseconds: 700), () { if (mounted) setState(() => poderAtivo = false); });
+      } else if (dist > .45) {
+        msg = 'Longe demais! Aproxime-se 👉';
       } else {
-        hpI = max(0, hpI - (5 + Random().nextInt(8)));
+        hpI = max(0, hpI - (5 + Random().nextInt(8)) - (agachado ? 3 : 0));
         energia = min(100, energia + 15);
-        combo++; msg = combo >= 3 ? 'COMBO x$combo!' : 'Soco certeiro!'; if (combo >= 3) hpI = max(0, hpI - 6);
+        combo++;
+        msg = combo >= 3 ? 'COMBO x$combo!' : (agachado ? 'Rasteira!' : 'Golpe certeiro!');
+        if (combo >= 3) hpI = max(0, hpI - 6);
       }
       checarFim();
     });
+  }
+
+  void movimentoFinal() {
+    if (!aguardandoFinal) return;
+    setState(() {
+      aguardandoFinal = false; poderAtivo = true;
+      msg = '💥 ${widget.jogador.poder.toUpperCase()} FINAL!!! 🏆 VOCÊ VENCEU!';
+    });
+    Timer(const Duration(seconds: 2), () { if (mounted) setState(() => poderAtivo = false); });
+  }
+
+  void tecla(KeyEvent e) {
+    if (e is! KeyDownEvent) return;
+    final k = e.logicalKey;
+    if (k == LogicalKeyboardKey.arrowLeft) setState(() => xJ = (xJ - .05).clamp(.02, .55));
+    if (k == LogicalKeyboardKey.arrowRight) setState(() => xJ = (xJ + .05).clamp(.02, .55));
+    if (k == LogicalKeyboardKey.arrowUp && yJ == 0) setState(() => vyJ = 26);
+    if (k == LogicalKeyboardKey.arrowDown) setState(() => agachado = !agachado);
+    if (k == LogicalKeyboardKey.keyA) atacar(false);
+    if (k == LogicalKeyboardKey.keyS) atacar(true);
+    if (k == LogicalKeyboardKey.keyD) setState(() => defendendo = !defendendo);
   }
 
   Widget barra(String rotulo, int valor, Color cor) => Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text('$rotulo  $valor'),
-          LinearProgressIndicator(value: valor / 100, minHeight: 14, color: cor,
-              backgroundColor: Colors.white12),
+          LinearProgressIndicator(value: valor / 100, minHeight: 14, color: cor, backgroundColor: Colors.white12),
         ],
       );
 
-  Widget lutador(Personagem p, bool espelhado) => Column(children: [
-        Boneco2D(p: p, espelhado: espelhado, evolucao: espelhado ? 0 : evolucao),
+  Widget lutador(Personagem p, bool espelhado, double y, bool atacando, bool agach) {
+    final idle = sin(tick / 6) * 4;
+    final avanco = atacando ? 26.0 : 0.0;
+    return Transform.translate(
+      offset: Offset(espelhado ? -avanco : avanco, -y - idle),
+      child: Column(children: [
+        if (!espelhado && evolucao > 0)
+          Text(evolucao == 2 ? '🌟' : '🔥', style: const TextStyle(fontSize: 22)),
+        Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: [BoxShadow(color: p.corPoder.withOpacity(atacando ? .9 : .35), blurRadius: atacando ? 34 : 14)],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.identity()..scale(espelhado ? -1.0 : 1.0, agach ? .72 : 1.0),
+              child: Image.asset(p.foto, width: 118, height: 205, fit: BoxFit.cover),
+            ),
+          ),
+        ),
         Text(p.nome, style: const TextStyle(fontWeight: FontWeight.bold)),
-        Text(p.roupa, style: const TextStyle(fontSize: 10), textAlign: TextAlign.center),
-      ]);
+      ]),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final j = widget.jogador;
     return Scaffold(
       appBar: AppBar(title: Text('${j.nome} vs ${inimigo.nome}')),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(children: [
-          barra(j.nome, hpJ, Colors.greenAccent),
-          const SizedBox(height: 8),
-          barra(inimigo.nome, hpI, Colors.redAccent),
-          const SizedBox(height: 8),
-          barra('Energia / Evolução ${evolucao}/2', energia, Colors.amber),
-          Text('Round $round  •  Vitórias: você $vJ x $vI ${inimigo.nome}', style: const TextStyle(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 14),
-          Text(msg, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-          Expanded(child: LayoutBuilder(builder: (_, c) => Stack(children: [
-                Positioned(left: xJ * c.maxWidth, bottom: 30, child: lutador(j, false)),
-                Positioned(left: xI * c.maxWidth - 70, bottom: 30, child: lutador(inimigo, true)),
-                if (poderAtivo)
-                  Positioned(left: xJ * c.maxWidth + 60, bottom: 110,
-                      child: Container(width: c.maxWidth * .48, height: 34,
-                          decoration: BoxDecoration(
+      body: KeyboardListener(
+        focusNode: foco,
+        autofocus: true,
+        onKeyEvent: tecla,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(children: [
+            barra(j.nome, hpJ, Colors.greenAccent),
+            const SizedBox(height: 6),
+            barra(inimigo.nome, hpI, Colors.redAccent),
+            const SizedBox(height: 6),
+            barra('Energia / Evolução $evolucao/2', energia, Colors.amber),
+            Text('Round $round  •  Vitórias: você $vJ x $vI ${inimigo.nome}',
+                style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text(msg, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold), textAlign: TextAlign.center),
+            Expanded(
+              child: LayoutBuilder(builder: (_, c) => Stack(children: [
+                    Positioned.fill(
+                      child: DecoratedBox(
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                            colors: [Color(0xFF1A1026), Color(0xFF3A1F14), Color(0xFF120B08)],
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(left: 0, right: 0, bottom: 26,
+                        child: Container(height: 4, color: Colors.amber.withOpacity(.5))),
+                    Positioned(left: xJ * c.maxWidth, bottom: 30,
+                        child: lutador(j, false, yJ, atacandoJ, agachado)),
+                    Positioned(left: xI * c.maxWidth - 90, bottom: 30,
+                        child: lutador(inimigo, true, yI, atacandoI, false)),
+                    if (poderAtivo)
+                      Positioned(left: xJ * c.maxWidth + 90, bottom: 150,
+                          child: Container(
+                            width: c.maxWidth * .45, height: 36,
+                            decoration: BoxDecoration(
                               gradient: LinearGradient(colors: [Colors.white, j.corPoder]),
                               borderRadius: BorderRadius.circular(20),
-                              boxShadow: [BoxShadow(color: j.corPoder, blurRadius: 28)]))),
-              ]))),
-          Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-            IconButton.filled(onPressed: () => setState(() => xJ = (xJ - .06).clamp(.02, .4)),
-                icon: const Icon(Icons.arrow_back)),
-            IconButton.filled(onPressed: () => setState(() => xJ = (xJ + .06).clamp(.02, .4)),
-                icon: const Icon(Icons.arrow_forward)),
-            FilledButton(onPressed: () => atacar(false), child: const Text('👊 Soco')),
-            FilledButton(style: FilledButton.styleFrom(backgroundColor: Colors.deepOrange), onPressed: evoluir, child: const Text('🔥 Evoluir')),
-            if (aguardandoFinal) FilledButton(style: FilledButton.styleFrom(backgroundColor: Colors.red), onPressed: movimentoFinal, child: const Text('💥 FINALIZAR')),
-            FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: j.corPoder),
-                onPressed: () => atacar(true), child: Text('⚡ ${j.poder}')),
+                              boxShadow: [BoxShadow(color: j.corPoder, blurRadius: 30)],
+                            ),
+                          )),
+                  ])),
+            ),
+            Wrap(alignment: WrapAlignment.center, spacing: 6, runSpacing: 6, children: [
+              IconButton.filled(onPressed: () => setState(() => xJ = (xJ - .06).clamp(.02, .55)),
+                  icon: const Icon(Icons.arrow_back)),
+              IconButton.filled(onPressed: () => setState(() => xJ = (xJ + .06).clamp(.02, .55)),
+                  icon: const Icon(Icons.arrow_forward)),
+              FilledButton(onPressed: () { if (yJ == 0) setState(() => vyJ = 26); },
+                  child: const Text('⬆️ Pular')),
+              FilledButton(onPressed: () => setState(() => agachado = !agachado),
+                  child: Text(agachado ? '⬆️ Levantar' : '⬇️ Agachar')),
+              FilledButton(onPressed: () => setState(() => defendendo = !defendendo),
+                  child: Text(defendendo ? '🛡️ Defendendo' : '🛡️ Defender')),
+              FilledButton(onPressed: () => atacar(false), child: const Text('👊 Soco')),
+              FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: Colors.deepOrange),
+                  onPressed: evoluir, child: const Text('🔥 Evoluir')),
+              FilledButton(
+                  style: FilledButton.styleFrom(backgroundColor: j.corPoder),
+                  onPressed: () => atacar(true), child: Text('⚡ ${j.poder}')),
+              if (aguardandoFinal)
+                FilledButton(
+                    style: FilledButton.styleFrom(backgroundColor: Colors.red),
+                    onPressed: movimentoFinal, child: const Text('💥 FINALIZAR')),
+              if (fim && !aguardandoFinal)
+                FilledButton(onPressed: () => Navigator.pop(context), child: const Text('↩️ Jogar de novo')),
+            ]),
           ]),
-          if (fim)
-            Padding(padding: const EdgeInsets.only(top: 12),
-                child: FilledButton(onPressed: () => Navigator.pop(context),
-                    child: const Text('Jogar de novo'))),
-        ]),
+        ),
       ),
     );
   }
