@@ -107,7 +107,8 @@ class Luta extends StatefulWidget {
 
 class _LutaState extends State<Luta> {
   late Personagem inimigo;
-  int hpJ = 100, hpI = 100, energia = 0, evolucao = 0, combo = 0;
+  int hpJ = 100, hpI = 100, energia = 0, evolucao = 0, combo = 0, round = 1, vJ = 0, vI = 0;
+  bool aguardandoFinal = false, finalFeito = false;
   double xJ = .18, xI = .78;
   String msg = 'Lute!';
   bool poderAtivo = false, fim = false;
@@ -136,10 +137,23 @@ class _LutaState extends State<Luta> {
   void dispose() { ia?.cancel(); super.dispose(); }
 
   void checarFim() {
-    if (hpJ <= 0 || hpI <= 0) {
+    if (hpJ > 0 && hpI > 0) return;
+    if (hpI <= 0) vJ++; else vI++;
+    if (vJ >= 2 || vI >= 2) {
       fim = true;
-      msg = hpI <= 0 ? '🏆 VOCÊ VENCEU!' : '💀 Você perdeu';
+      if (vJ >= 2) { aguardandoFinal = true; msg = '⚔️ FINALIZE ELE! Aperte o movimento final!'; }
+      else msg = '💀 Você perdeu a luta';
+    } else {
+      round++; hpJ = 100; hpI = 100; energia = 0; combo = 0;
+      msg = '🏁 Round $round — LUTE!';
     }
+  }
+
+  void movimentoFinal() {
+    if (!aguardandoFinal) return;
+    setState(() { aguardandoFinal = false; finalFeito = true; poderAtivo = true;
+      msg = '💥 ${widget.jogador.poder.toUpperCase()} FINAL!!! 🏆 VOCÊ VENCEU!'; });
+    Timer(const Duration(seconds: 2), () { if (mounted) setState(() => poderAtivo = false); });
   }
 
   void evoluir() {
@@ -194,6 +208,7 @@ class _LutaState extends State<Luta> {
           barra(inimigo.nome, hpI, Colors.redAccent),
           const SizedBox(height: 8),
           barra('Energia / Evolução ${evolucao}/2', energia, Colors.amber),
+          Text('Round $round  •  Vitórias: você $vJ x $vI ${inimigo.nome}', style: const TextStyle(fontWeight: FontWeight.bold)),
           const SizedBox(height: 14),
           Text(msg, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
           Expanded(child: LayoutBuilder(builder: (_, c) => Stack(children: [
@@ -214,6 +229,7 @@ class _LutaState extends State<Luta> {
                 icon: const Icon(Icons.arrow_forward)),
             FilledButton(onPressed: () => atacar(false), child: const Text('👊 Soco')),
             FilledButton(style: FilledButton.styleFrom(backgroundColor: Colors.deepOrange), onPressed: evoluir, child: const Text('🔥 Evoluir')),
+            if (aguardandoFinal) FilledButton(style: FilledButton.styleFrom(backgroundColor: Colors.red), onPressed: movimentoFinal, child: const Text('💥 FINALIZAR')),
             FilledButton(
                 style: FilledButton.styleFrom(backgroundColor: j.corPoder),
                 onPressed: () => atacar(true), child: Text('⚡ ${j.poder}')),
